@@ -97,27 +97,29 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   readonly busy = signal(false);
-  async onEggClick(event: MouseEvent, story: PlayComponent): Promise<void> {
-    if (this.busy()) return;
-    const bonus = story.pending();
-    const free = this.clickLimit.isUnlimited() || this.clickLimit.remainingFree() > 0;
-    if (!this.supabase.egg() || (bonus ? !free : !this.clickLimit.canClick())) {
-      if (bonus) story.reveal('Free reveal · No clicks spent');
-      else this.showToast('No taps available right now.');
+  readonly bonusGoal = 250;
+  readonly tapLabel = computed(() => {
+    if (!this.clickLimit.canClick()) return 'Daily taps used';
+    if (!this.clickLimit.isUnlimited() && !this.clickLimit.remainingFree()) return 'Use 1 extra tap';
+    return this.supabase.globalClicks() < this.bonusGoal ? 'Tap to help unlock' : 'Tap the egg';
+  });
+
+  async onEggClick(event: MouseEvent): Promise<void> {
+    if (this.busy() || !this.supabase.egg()) return;
+    if (!this.clickLimit.canClick()) {
+      this.showToast('Free taps reset daily. Voting is always free.');
       return;
     }
     this.busy.set(true);
     try {
       await this.supabase.incrementEgg();
-      const recorded = await this.clickLimit.registerClick(bonus);
+      const recorded = await this.clickLimit.registerClick();
       this.supabase.egg.update(e => e ? {...e, current_clicks:e.current_clicks+1} : e);
       if (recorded) this.myClicks.update(n => n + 1);
       this.hasClickedThisSession.set(true);
-      if (bonus) story.reveal('+1 global egg tap');
       this.animateTap(event.clientX,event.clientY);
     } catch {
-      if (bonus) story.reveal('Bonus revealed · Egg tap could not be confirmed.');
-      else this.showToast('Could not confirm this tap. Check your connection.');
+      this.showToast('Could not confirm this tap. Check your connection.');
     } finally {
       this.busy.set(false);
     }

@@ -34,3 +34,10 @@ app-dilemma{display:block;min-width:0;text-align:left;background:#20253e}
 .egg-name-banner span{font-size:12px}
 }
 @media(max-width:365px){.world{padding:10px}.caption{font-size:9px}.allowance{font-size:11px}}
+
+.vault{grid-column:1/-1;background:#141729;color:#edf1ff;text-align:center;padding:16px;font-size:15px;border-top:1px solid #ffffff18}
+.vault b,.vault summary,.allowance a{color:#ffda62;font-weight:900}
+.vault summary{cursor:pointer}
+.vault video{display:block;width:min(100%,540px);margin:12px auto;border-radius:16px}
+.vault span{font-size:13px;color:#bbc3da}
+.allowance a{display:block;padding:5px}

@@ -32,7 +32,7 @@
   <div class="home-layout">
   <div class="egg-section">
     <div class="arena">
-      <section class="world" [class.reward]="story.pending()" aria-label="Community egg">
+      <section class="world" [class.reward]="supabase.globalClicks() >= bonusGoal" aria-label="Community egg">
         <div class="meter">
           <div class="caption">WORLD RECORD EGG
             @if (supabase.isConnected()) { <span class="online">● LIVE</span> }
@@ -46,9 +46,9 @@
           }
         </div>
         <button type="button" class="egg-wrap" [class.egg-wiggle]="wiggling()" [class.egg-crack-flash]="cracking()"
-          [disabled]="busy() || (!story.pending() && !supabase.egg())"
-          [attr.aria-label]="story.pending() ? 'Reveal the bonus ending' : 'Tap the global egg'"
-          (click)="onEggClick($event,story)">
+          [disabled]="busy() || !supabase.egg()"
+          [attr.aria-label]="tapLabel()"
+          (click)="onEggClick($event)">
           <app-egg [stage]="supabase.crackStage()" [size]="178" />
         @if (perks.hasDiamondSkin()) {
           <div class="diamond-overlay" aria-hidden="true"></div>
@@ -62,23 +62,34 @@
         }
         </button>
         <div class="controls">
-          <button class="click-btn" (click)="onEggClick($event,story)"
-            [disabled]="busy() || (!story.pending() && (!clickLimit.canClick() || !supabase.egg()))">
-            {{ busy() ? 'Opening…' : story.pending() ? 'Reveal bonus ending' : clickLimit.canClick() ? 'Tap the egg' : 'Daily taps used' }}
+          <button class="click-btn" (click)="onEggClick($event)"
+            [disabled]="busy() || !clickLimit.canClick() || !supabase.egg()">
+            {{ busy() ? 'Counting…' : tapLabel() }}
           </button>
           <div class="allowance">
-            @if (story.pending() && (!supabase.egg() || (!clickLimit.remainingFree() && !clickLimit.isUnlimited()))) {
-              Free reveal · No clicks spent
-            } @else if (clickLimit.isUnlimited()) {
-              Unlimited taps active
-            } @else {
+            @if (clickLimit.isUnlimited()) { Unlimited taps active }
+            @else {
               {{ clickLimit.remainingFree() }} / {{ clickLimit.DAILY_LIMIT }} free taps left today
-              @if (!story.pending() && clickLimit.hasExtra()) { · {{ clickLimit.totalRemaining()-clickLimit.remainingFree() }} extra }
+              @if (clickLimit.hasExtra()) { · {{ clickLimit.totalRemaining()-clickLimit.remainingFree() }} extra }
+              @if (!clickLimit.remainingFree()) { <a routerLink="/perks">Get more taps</a> }
             }
           </div>
         </div>
       </section>
-      <app-dilemma #story [locked]="busy()" />
+      <app-dilemma />
+      <aside class="vault" aria-label="Episode 20 bonus">
+        @if (supabase.globalClicks() >= bonusGoal) {
+          <details>
+            <summary>Unlocked for everyone · Watch the security footage (6s)</summary>
+            <video controls playsinline preload="none" aria-label="Split screen of the vault and home" src="/dilemma/camera20.mp4"></video>
+            <p>Three knocks. Each press sends a signal home. The phone lights up before the call.</p>
+          </details>
+        } @else {
+          <b>Unlock the security footage</b>
+          <div>At {{ bonusGoal }} global taps, everyone sees the other camera.</div>
+          <span>Free and extra taps count equally. Taps never change the vote.</span>
+        }
+      </aside>
     </div>
     <div class="extras">
     @if (perks.hasCrackBadge()) { <div class="owned-badge">Founding Clicker</div> }

@@ -1,34 +1,39 @@
-import {launch} from './public/dilemma/game.js'
-import assert from 'node:assert/strict'
-global.location={search:'',origin:'http://localhost'}
-let storage={};global.localStorage={getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v}
-let taps=0, votes=0, el={},root={querySelector:()=>el}
-let api={live:true,base:'/',hint:()=>'',vote:async(i,pick)=>{votes++;return {mine:pick,a:1,b:2}},tap:async()=>{taps++;return 'ok'}}
-const click=a=>root.onclick({target:{closest:()=>({dataset:{a}})}})
-for(let option of ['a','b']){
- storage={};let end=launch(root,api)
- for(let i=0;i<3;i++){
- await click(option);assert.match(root.innerHTML,/YOU CHOSE/);assert.match(el.innerHTML,/3 votes/)
- await Promise.all([click('tap'),click('tap')]);assert.match(root.innerHTML,/AFTER THE CREDITS/);await click('next')}
- assert.match(root.innerHTML,/3 of 3/);end();end=launch(root,api);assert.match(root.innerHTML,/AFTER THE CREDITS/);end()
+import {launch} from './public/dilemma/game.js';
+import assert from 'node:assert/strict';
+global.location={search:'?d=3',origin:'http://localhost'};
+let storage={};
+global.localStorage={getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v};
+const root={};
+const click=a=>root.onclick({target:{closest:()=>({dataset:{a}})}});
+for (const option of ['a','b']) {
+  storage={'eggville-v1':JSON.stringify({3:{pick:'b'}})};
+  let calls=0;
+  const api={vote:async(id,pick)=>{assert.equal(id,1);calls++;return {mine:pick,a:1,b:3}}};
+  let stop=launch(root,api);
+  assert.match(root.innerHTML,/The Button/);
+  await Promise.all([click(option),click('a')]);
+  assert.equal(calls,1);
+  assert.match(root.innerHTML,/Press again 25%/);
+  assert.match(root.innerHTML,/Stop 75%/);
+  assert.doesNotMatch(root.innerHTML,/next"|pull the plug|40,000|Last Seat|Echo|AFTER THE CREDITS/);
+  await click('history');
+  assert.match(root.innerHTML,/first audience vote/);
+  await click('history');
+  stop();
+  stop=launch(root,api);
+  await Promise.resolve();
+  assert.match(root.innerHTML,/YOUR VOTE/);
+  assert.equal(calls,2);
+  stop();
 }
-assert.equal(taps,6)
-storage={};let end=launch(root,{...api,vote:async()=>{throw Error()}});await click('b');assert.match(el.innerHTML,/Retry vote/);assert.match(root.innerHTML,/pull the plug/);end()
-console.log('All six outcomes, bonus, refresh, history and offline tests passed')
-storage={}
-let unlock, blocked=false
-const done=launch(root,{...api,locked:()=>blocked,onReward:fn=>{unlock=fn}})
-await click('a')
-assert.equal(typeof unlock,'function')
-assert.doesNotMatch(root.innerHTML,/data-a="tap"/)
-blocked=true
-await click('next')
-assert.match(root.innerHTML,/YOU CHOSE/)
-unlock('+1 global egg tap')
-assert.equal(unlock,undefined)
-assert.match(root.innerHTML,/AFTER THE CREDITS/)
-blocked=false
-await click('next')
-assert.match(root.innerHTML,/Last Seat/)
-done()
-console.log('Shared egg reveal and navigation passed')
+storage={};
+let tries=0;
+const stop=launch(root,{vote:async()=>{if(++tries===1)throw Error();return {mine:'b',a:0,b:1}}});
+await click('a');
+assert.match(root.innerHTML,/NOT CONFIRMED/);
+assert.deepEqual(storage,{});
+await click('retry');
+assert.match(root.innerHTML,/<h1>Stop/);
+assert.match(root.innerHTML,/Stop 100%/);
+stop();
+console.log('Single poll, both options, history, reload, retry and persisted choice passed');
