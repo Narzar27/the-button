@@ -114,7 +114,7 @@ export class ClickLimitService {
     return this._extraClicks();
   }
 
-  async registerClick(): Promise<boolean> {
+  async registerClick(freeOnly = false): Promise<boolean> {
     if (!this.canClick()) return false;
 
     const today = todayDate();
@@ -131,6 +131,7 @@ export class ClickLimitService {
       this.supabase.syncDailyClick(syncId, today, newCount).catch(console.error);
       this.supabase.incrementUserClicks().catch(console.error);
     } else {
+      if (freeOnly) return false;
       const newExtra = Math.max(0, this._extraClicks() - 1);
       this._extraClicks.set(newExtra);
       localStorage.setItem(EXTRA_CLICKS_KEY, String(newExtra));
