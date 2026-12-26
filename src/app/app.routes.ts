@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  {path: 'play', loadComponent: () => import('./pages/play/play.component').then(m => m.PlayComponent)},
+  {path: 'play', loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent)},
   {
     path: '',
     loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent),

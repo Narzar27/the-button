@@ -1,3 +1,4 @@
+import { PlayComponent } from '../play/play.component';
 import {
   Component, inject, signal, computed, effect, OnInit, OnDestroy, PLATFORM_ID,
 } from '@angular/core';
@@ -21,7 +22,8 @@ let particleId = 0;
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, AuthModalComponent, EggComponent, DecimalPipe],
+  imports: [PlayComponent, RouterLink, AuthModalComponent, EggComponent, DecimalPipe],
+  styleUrl: './home.component.css',
   templateUrl: './home.component.html',
   host: { '[class.golden-cursor]': 'perks.hasGoldenCursor()' },
 })
@@ -94,28 +96,34 @@ export class HomeComponent implements OnInit, OnDestroy {
     clearTimeout(this.toastTimer);
   }
 
-  async onEggClick(event: MouseEvent | TouchEvent): Promise<void> {
-    if (event instanceof TouchEvent) {
-      event.preventDefault(); // blocks the synthetic click that follows touchend
-    }
-
-    if (!this.clickLimit.canClick()) {
-      this.showToast('⚡ Daily limit reached! Get more clicks in the store.');
+  readonly busy = signal(false);
+  async onEggClick(event: MouseEvent, story: PlayComponent): Promise<void> {
+    if (this.busy()) return;
+    const bonus = story.pending();
+    const free = this.clickLimit.isUnlimited() || this.clickLimit.remainingFree() > 0;
+    if (!this.supabase.egg() || (bonus ? !free : !this.clickLimit.canClick())) {
+      if (bonus) story.reveal('Free reveal · No clicks spent');
+      else this.showToast('No taps available right now.');
       return;
     }
+    this.busy.set(true);
+    try {
+      await this.supabase.incrementEgg();
+      const recorded = await this.clickLimit.registerClick(bonus);
+      this.supabase.egg.update(e => e ? {...e, current_clicks:e.current_clicks+1} : e);
+      if (recorded) this.myClicks.update(n => n + 1);
+      this.hasClickedThisSession.set(true);
+      if (bonus) story.reveal('+1 global egg tap');
+      this.animateTap(event.clientX,event.clientY);
+    } catch {
+      if (bonus) story.reveal('Bonus revealed · Egg tap could not be confirmed.');
+      else this.showToast('Could not confirm this tap. Check your connection.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
 
-    const x = event instanceof MouseEvent
-      ? event.clientX
-      : event.touches[0]?.clientX ?? window.innerWidth / 2;
-    const y = event instanceof MouseEvent
-      ? event.clientY
-      : event.touches[0]?.clientY ?? window.innerHeight / 2;
-
-    // Optimistic local update
-    this.supabase.egg.update(e => e ? { ...e, current_clicks: e.current_clicks + 1 } : e);
-    this.myClicks.update(n => n + 1);
-    this.hasClickedThisSession.set(true);
-
+  private animateTap(x: number, y: number) {
     // Animate
     this.wiggling.set(true);
     this.cracking.set(true);
@@ -127,15 +135,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.spawnFloater(x, y);
     this.spawnParticles(x, y);
 
-    // Register click + remote increment
-    await this.clickLimit.registerClick();
-    try {
-      await this.supabase.incrementEgg();
-    } catch {
-      // Rollback optimistic update
-      this.supabase.egg.update(e => e ? { ...e, current_clicks: Math.max(0, e.current_clicks - 1) } : e);
-      this.myClicks.update(n => Math.max(0, n - 1));
-    }
   }
 
   private spawnFloater(x: number, y: number): void {

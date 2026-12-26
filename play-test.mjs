@@ -15,3 +15,20 @@ for(let option of ['a','b']){
 assert.equal(taps,6)
 storage={};let end=launch(root,{...api,vote:async()=>{throw Error()}});await click('b');assert.match(el.innerHTML,/Retry vote/);assert.match(root.innerHTML,/pull the plug/);end()
 console.log('All six outcomes, bonus, refresh, history and offline tests passed')
+storage={}
+let unlock, blocked=false
+const done=launch(root,{...api,locked:()=>blocked,onReward:fn=>{unlock=fn}})
+await click('a')
+assert.equal(typeof unlock,'function')
+assert.doesNotMatch(root.innerHTML,/data-a="tap"/)
+blocked=true
+await click('next')
+assert.match(root.innerHTML,/YOU CHOSE/)
+unlock('+1 global egg tap')
+assert.equal(unlock,undefined)
+assert.match(root.innerHTML,/AFTER THE CREDITS/)
+blocked=false
+await click('next')
+assert.match(root.innerHTML,/Last Seat/)
+done()
+console.log('Shared egg reveal and navigation passed')

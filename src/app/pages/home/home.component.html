@@ -31,33 +31,25 @@
 <div class="content content-wide">
   <div class="home-layout">
   <div class="egg-section">
-
-    <a routerLink="/play" style="display:inline-block;text-decoration:none;font-weight:900;padding:10px 18px;background:#20253e;color:#ffdb67;border-radius:24px;margin-bottom:12px">Play Eggville &middot; Choose your ending &rarr;</a>
-    <!-- Badge -->
-    <div class="badge-row">
-      <div class="egg-number">🥚 World Record Egg</div>
-      @if (perks.hasCrackBadge()) {
-        <div class="egg-number owned-badge">🏅 Founding Clicker</div>
-      }
-    </div>
-    <div class="egg-title">The Most Clicked Egg</div>
-    <div class="egg-subtitle">Everyone in the world. One egg. Together.</div>
-
-    <!-- The Egg -->
-    <div
-      class="egg-wrap"
-      [class.egg-wiggle]="wiggling()"
-      [class.egg-crack-flash]="cracking()"
-      (click)="onEggClick($event)"
-      (touchend)="onEggClick($event)"
-    >
-      @if (!supabase.isLoading() && !hasClickedThisSession()) {
-        <div class="click-bubble" aria-hidden="true">Click me!</div>
-      }
-      @if (supabase.isLoading()) {
-        <div class="egg-skeleton"></div>
-      } @else {
-        <app-egg [stage]="supabase.crackStage()" [size]="220" />
+    <div class="arena">
+      <section class="world" [class.reward]="story.pending()" aria-label="Community egg">
+        <div class="meter">
+          <div class="caption">WORLD RECORD EGG
+            @if (supabase.isConnected()) { <span class="online">● LIVE</span> }
+          </div>
+          <div class="total" aria-live="polite">{{ supabase.egg() ? (supabase.globalClicks() | number) : '…' }} <small>clicks</small></div>
+          <div class="progress-track" role="progressbar" aria-label="Next milestone" aria-valuemin="0" [attr.aria-valuemax]="supabase.nextMilestone()" [attr.aria-valuenow]="supabase.globalClicks()">
+            <div class="progress-fill" [style.width.%]="supabase.progressPct()"></div>
+          </div>
+          @if (supabase.egg()) {
+            <div class="countdown"><b>{{ (supabase.nextMilestone() - supabase.globalClicks()) | number }} to go</b> until {{ supabase.nextMilestone() | number }}</div>
+          }
+        </div>
+        <button type="button" class="egg-wrap" [class.egg-wiggle]="wiggling()" [class.egg-crack-flash]="cracking()"
+          [disabled]="busy() || (!story.pending() && !supabase.egg())"
+          [attr.aria-label]="story.pending() ? 'Reveal the bonus ending' : 'Tap the global egg'"
+          (click)="onEggClick($event,story)">
+          <app-egg [stage]="supabase.crackStage()" [size]="178" />
         @if (perks.hasDiamondSkin()) {
           <div class="diamond-overlay" aria-hidden="true"></div>
         }
@@ -68,41 +60,30 @@
             </span>
           </div>
         }
-      }
+        </button>
+        <div class="controls">
+          <button class="click-btn" (click)="onEggClick($event,story)"
+            [disabled]="busy() || (!story.pending() && (!clickLimit.canClick() || !supabase.egg()))">
+            {{ busy() ? 'Opening…' : story.pending() ? 'Reveal bonus ending' : clickLimit.canClick() ? 'Tap the egg' : 'Daily taps used' }}
+          </button>
+          <div class="allowance">
+            @if (story.pending() && (!supabase.egg() || (!clickLimit.remainingFree() && !clickLimit.isUnlimited()))) {
+              Free reveal · No clicks spent
+            } @else if (clickLimit.isUnlimited()) {
+              Unlimited taps active
+            } @else {
+              {{ clickLimit.remainingFree() }} / {{ clickLimit.DAILY_LIMIT }} free taps left today
+              @if (!story.pending() && clickLimit.hasExtra()) { · {{ clickLimit.totalRemaining()-clickLimit.remainingFree() }} extra }
+            }
+          </div>
+        </div>
+      </section>
+      <app-dilemma #story [locked]="busy()" />
     </div>
-
-    <!-- Global counter -->
-    @if (supabase.isLoading()) {
-      <div class="global-counter" style="color: rgba(255,217,61,0.3)">···</div>
-    } @else {
-      <div class="global-counter">{{ formattedGlobal() }}</div>
-    }
-    <div class="counter-label">
-      Total Clicks Worldwide
-      @if (supabase.isConnected()) {
-        <span class="live-dot">● LIVE</span>
-      }
-    </div>
-
-    <!-- Progress toward the next milestone -->
-    <div class="progress-wrap">
-      <div class="progress-top">
-        <span>{{ formatNumber(supabase.globalClicks()) }} / {{ formatNumber(supabase.nextMilestone()) }}</span>
-        <span>{{ supabase.progressPct() | number:'1.0-0' }}%</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" [style.width.%]="supabase.progressPct()"></div>
-      </div>
-      <div class="progress-longterm">Long-term goal: {{ formatNumber(supabase.targetClicks()) }} clicks</div>
-    </div>
-
-    <!-- Click button -->
-    <button class="click-btn"
-            (click)="onEggClick($event)"
-            [disabled]="!clickLimit.canClick() || supabase.isLoading()">
-      {{ clickLimit.canClick() ? '🥚 Click It!' : 'No clicks left today' }}
-    </button>
-
+    <div class="extras">
+    @if (perks.hasCrackBadge()) { <div class="owned-badge">Founding Clicker</div> }
+    <a routerLink="/perks" class="daily-link">Get more clicks →</a>
+    <div class="progress-longterm">Long-term goal: {{ formatNumber(supabase.targetClicks()) }} clicks</div>
     <!-- Lead with Name on the Egg — the perk with the emotional pull -->
     @if (perks.eggName()) {
       <div class="name-cta name-cta-owned">👑 Your name <strong>{{ perks.eggName() }}</strong> is on the egg!</div>
@@ -116,19 +97,6 @@
         }
       </div>
     }
-
-    <!-- Daily info -->
-    <div class="daily-info">
-      @if (clickLimit.isUnlimited()) {
-        <span>♾️ Unlimited clicks</span> active — go wild!
-      } @else if (clickLimit.canClick()) {
-        <span>{{ clickLimit.totalRemaining() }}</span> clicks remaining today ·
-        <a routerLink="/perks" class="daily-link">Get more →</a>
-      } @else {
-        Daily limit reached ·
-        <a routerLink="/perks" class="daily-link">Buy extra clicks →</a>
-      }
-    </div>
 
     <!-- Share button -->
     <button class="share-btn" (click)="share()">
@@ -157,6 +125,7 @@
 
   </div>
 
+  </div>
   <!-- Leaderboard preview -->
   <aside class="lb-widget">
     <div class="lb-widget-title">🏆 Top Clickers</div>

@@ -21,15 +21,23 @@ export function launch(root,api){
  html+='<section><small>ON THIS DEVICE</small><h1>My choices</h1>'+choices.map((q,i)=>'<button class="row" data-a="'+(i+1)+'">'+q[0]+'<b>'+(log[i+1]?q[log[i+1].pick==='a'?3:4]:'Play ›')+'</b></button>').join('')+'<p>'+Object.keys(log).length+' of 3 played · '+streak()+' day streak</p><button class="past" data-a="back">← Back</button></section>'
  }else{
  html+='<article><div class="scene '+(row?'ending '+pick:'')+'"><img alt="" src="'+api.base+(row?(pick==='a'?'press':'stop'):'cover')+'.webp"><div class="tag">DILEMMA 0'+id+'</div>'+(id===1?'<div class="cash">'+(pick==='a'?'$40,000':'$30,000')+'</div>':'')+'</div><section aria-live="polite">';
- if(!row)html+='<small>WHAT WOULD YOU DO?</small><h1>'+c[0]+'</h1><p>'+c[1]+'</p><strong>'+c[2]+'</strong>'+actions(c[3],c[4])+'<footer>Free story game · No real money · One vote per browser</footer>';
+ if(!row)html+='<small>WHAT WOULD YOU DO?</small><h1>'+c[0]+'</h1><p>'+c[1]+'</p><strong>'+c[2]+'</strong>'+actions(c[3],c[4])+'<footer>Choose for free. Tap the egg for a bonus ending.</footer>';
  else{
  html+='<small>YOU CHOSE '+c[pick==='a'?3:4].toUpperCase()+'</small><h1>'+c[n]+'</h1><p>'+c[n+1]+'</p><div id="poll"></div>';
- html+=row.bonus?'<div class="bonus"><small>AFTER THE CREDITS</small><p>'+c[pick==='a'?9:10]+'</p></div>':'<button class="egg" data-a="tap" '+(busy?'disabled':'')+'><i></i><span>Tap the egg for a bonus scene<em>'+api.hint()+'</em></span></button>';
- html+='<footer id="msg">'+warn+'</footer><div class="links"><button data-a="next">Next dilemma →</button><button data-a="share">Share</button></div>';
- if(api.live)html+='<a href="/">See the global egg &amp; perks ↗</a>'
+ html+=row.bonus?'<div class="bonus"><small>AFTER THE CREDITS</small><p>'+c[pick==='a'?9:10]+'</p></div>':api.onReward?'<div class="prompt">Tap the <b>world record egg</b> to reveal your bonus ending. No paid taps used.</div>':'<button class="egg" data-a="tap" '+(busy?'disabled':'')+'><i></i><span>Tap the egg for a bonus scene<em>'+api.hint()+'</em></span></button>';
+ html+='<footer id="msg">'+warn+'</footer><div class="links"><button data-a="next">'+(Object.keys(log).length===3?'My choices':'Next dilemma →')+'</button><button data-a="share">Share</button></div>';
+
  }
  html+='</section></article>'}
- root.innerHTML=html;show();};
+ root.innerHTML=html;
+ api.onReward?.(view==='story' && row && !row.bonus ? message=>{
+   if (row.bonus || row!==log[id]) return;
+   row.bonus=true;
+   safe('eggville-v1',log);
+   warn=message;
+   painter();
+ }:undefined);
+ show();};
  function streak(){let ds=new Set(Object.values(log).map(r=>r.day)),i=0;for(;i<3&&ds.has(new Date(Date.now()-i*86400000).toISOString().slice(0,10));i++);return i}
  function show(){let el=root.querySelector('#poll');if(!el)return;
  if(!stats){el.textContent=api.live?'Checking votes…':'Preview · Votes stay on this device';return}
@@ -40,14 +48,14 @@ export function launch(root,api){
  try{let response=await api.vote(id,log[id].pick);if(seq!==revision)return;stats=response;if(response.mine!==log[id].pick){log[id].pick=response.mine;safe('eggville-v1',log);painter()}}
  catch{if(seq!==revision)return;stats={fail:true}}show()}
  function go(v){revision++;stats=null;warn='';view='story';id=v;painter();sync()}
- root.onclick=async e=>{let a=e.target.closest('[data-a]')?.dataset.a;if(!a||busy)return;
+ root.onclick=async e=>{let a=e.target.closest('[data-a]')?.dataset.a;if(!a||busy||api.locked?.())return;
  if(a==='a'||a==='b'){if(log[id])return;log[id]={pick:a,day:day()};safe('eggville-v1',log);painter();sync()}
  if(a==='history'){revision++;view='history';painter()}
  if(a==='home')go(1);if(a==='back')go(id);if(/^[123]$/.test(a))go(+a);
  if(a==='next'){revision++;let q=choices.findIndex((_,i)=>!log[i+1]);if(q<0){view='history';painter()}else go(q+1)}
  if(a==='retry')sync();
- if(a==='tap'&&log[id]&&!log[id].bonus){busy=true;painter();try{warn=await api.tap();log[id].bonus=true;safe('eggville-v1',log)}catch{warn='Bonus unlocked locally. Could not confirm the global tap.';log[id].bonus=true;safe('eggville-v1',log)}finally{busy=false;painter()}}
- if(a==='share'){let url=location.origin+'/play?d='+id;try{if(navigator.share)await navigator.share({title:title(),text:'What would you do in '+title()+'?',url});else{await navigator.clipboard.writeText(url);warn='Link copied.';painter()}}catch{if(api.live){warn='Share this page from your browser.';painter()}}}
+ if(!api.onReward&&a==='tap'&&log[id]&&!log[id].bonus){busy=true;painter();try{warn=await api.tap();log[id].bonus=true;safe('eggville-v1',log)}catch{warn='Bonus unlocked locally. Could not confirm the global tap.';log[id].bonus=true;safe('eggville-v1',log)}finally{busy=false;painter()}}
+ if(a==='share'){let url=location.origin+'/?d='+id;try{if(navigator.share)await navigator.share({title:title(),text:'What would you do in '+title()+'?',url});else{await navigator.clipboard.writeText(url);warn='Link copied.';painter()}}catch{if(api.live){warn='Share this page from your browser.';painter()}}}
  };
  go([1,2,3].includes(+new URLSearchParams(location.search).get('d'))?+new URLSearchParams(location.search).get('d'):1);
  polling=setInterval(()=>{if(!document.hidden&&stats&&!stats.fail&&view==='story')sync()},20000);
