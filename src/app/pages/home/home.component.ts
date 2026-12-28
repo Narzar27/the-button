@@ -96,11 +96,10 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   readonly busy = signal(false);
-  readonly bonusGoal = 250;
   readonly tapLabel = computed(() => {
     if (!this.clickLimit.canClick()) return 'Daily taps used';
     if (!this.clickLimit.isUnlimited() && !this.clickLimit.remainingFree()) return 'Use 1 extra tap';
-    return this.supabase.globalClicks() < this.bonusGoal ? 'Tap for a clue' : 'Tap the egg';
+    return 'Tap the egg';
   });
 
   async onEggClick(event: MouseEvent): Promise<void> {

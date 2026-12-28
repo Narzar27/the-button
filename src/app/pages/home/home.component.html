@@ -32,7 +32,7 @@
   <div class="home-layout">
   <div class="egg-section">
     <div class="arena">
-      <section class="world" [class.reward]="supabase.globalClicks() >= bonusGoal" aria-label="Community egg">
+      <section class="world" aria-label="Community egg">
         <div class="meter">
           <div class="caption">WORLD RECORD EGG
             @if (supabase.isConnected()) { <span class="online">● LIVE</span> }
@@ -71,52 +71,14 @@
             @else {
               {{ clickLimit.remainingFree() }} / {{ clickLimit.DAILY_LIMIT }} free taps left today
               @if (clickLimit.hasExtra()) { · {{ clickLimit.totalRemaining()-clickLimit.remainingFree() }} extra }
-              @if (!clickLimit.remainingFree()) { <a routerLink="/perks">Get more taps</a> }
             }
           </div>
+          <a routerLink="/perks" class="store-link">Buy extra taps &amp; perks &rarr;</a>
         </div>
       </section>
-      <section class="delivery" aria-labelledby="delivery-title">
-        <div class="still">
-          <img src="/dilemma/door21.webp" width="720" height="360" alt="A masked courier in a gold badge leaves a suitcase at the door">
-          <span>EGGVILLE &nbsp; / &nbsp; EP. 21</span>
-        </div>
-        <div class="brief">
-          <div class="status" aria-live="polite">
-            @if (!supabase.egg()) { Checking the egg… }
-            @else if (supabase.globalClicks() >= bonusGoal) { Unlocked for everyone }
-            @else { {{ bonusGoal - supabase.globalClicks() | number }} taps left to reveal the courier }
-          </div>
-          <h2 id="delivery-title">Who rang the bell?</h2>
-          @if (supabase.globalClicks() >= bonusGoal) {
-            <details>
-              <summary>Reveal the courier’s identity</summary>
-              <p><strong>Finch, the night guard at the button vault.</strong> That gold badge gives him access to the room where Benedict earned $30,000. Now Benedict knows where to look for him.</p>
-            </details>
-          } @else {
-            <p>A masked egg left $1 million at your door. Tap the egg together to identify the courier at <strong>{{ bonusGoal }} global taps</strong>.</p>
-            <p>If you reach the goal before Episode 22 is made, Benedict gets the name before he acts. Otherwise, he goes in blind.</p>
-          }
-          <div class="choice">Comment <b>DELIVER</b> or <b>POLICE</b> on Episode 21 on TikTok to decide what happens. Taps only unlock clues.</div>
-        </div>
-      </section>
-      <aside class="vault" aria-label="Episode 20 bonus">
-        @if (supabase.globalClicks() >= bonusGoal) {
-          <details>
-            <summary>Episode 20 · Watch the security footage (6s)</summary>
-            <video controls playsinline preload="none" aria-label="Split screen of the vault and home" src="/dilemma/camera20.mp4"></video>
-            <p>Three knocks. Each press sends a signal home. The phone lights up before the call.</p>
-          </details>
-        } @else {
-          <b>Episode 20 · Security footage</b>
-          <div>The same {{ bonusGoal }} taps also unlock the second camera.</div>
-          <span>Free and extra taps count equally. Taps never change the vote.</span>
-        }
-      </aside>
     </div>
     <div class="extras">
     @if (perks.hasCrackBadge()) { <div class="owned-badge">Founding Clicker</div> }
-    <a routerLink="/perks" class="daily-link">Get more clicks →</a>
     <div class="progress-longterm">Long-term goal: {{ formatNumber(supabase.targetClicks()) }} clicks</div>
     <!-- Lead with Name on the Egg — the perk with the emotional pull -->
     @if (perks.eggName()) {
