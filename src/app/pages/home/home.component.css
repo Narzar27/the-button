@@ -18,7 +18,16 @@
 .allowance{margin-top:12px}
 .extras{padding-top:22px}
 .lb-widget{width:100%;position:static;max-width:620px;margin:20px auto}
-app-dilemma{display:block;min-width:0;text-align:left;background:#20253e}
+.delivery{min-width:0;text-align:left;color:#fff;background:#20253e}
+.still{position:relative}
+.still img{display:block;width:100%;height:auto;aspect-ratio:2;object-fit:cover}
+.still span{position:absolute;top:14px;left:16px;background:#10152dea;padding:7px 12px;border-radius:20px;font:800 12px monospace}
+.brief{padding:clamp(18px,3vw,32px);font-size:17px;line-height:1.43}
+.status,.choice b{color:#ffda62;font-weight:900}
+.delivery h2{font:900 clamp(26px,4vw,38px)/1.1 Nunito,Arial;margin:8px 0 12px}
+.delivery p{margin:10px 0}
+.delivery summary{color:#71ebce;cursor:pointer;padding:10px 0;font-weight:900}
+.choice{border-top:1px solid #ffffff29;margin-top:16px;padding-top:14px;font-size:15px;color:#e1e8ff}
 @media(max-width:800px){
 .content.content-wide{max-width:570px;padding:10px}
 .arena{display:block;border-radius:21px}

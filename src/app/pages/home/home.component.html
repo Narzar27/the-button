@@ -76,17 +76,40 @@
           </div>
         </div>
       </section>
-      <app-dilemma />
+      <section class="delivery" aria-labelledby="delivery-title">
+        <div class="still">
+          <img src="/dilemma/door21.webp" width="720" height="360" alt="A masked courier in a gold badge leaves a suitcase at the door">
+          <span>EGGVILLE &nbsp; / &nbsp; EP. 21</span>
+        </div>
+        <div class="brief">
+          <div class="status" aria-live="polite">
+            @if (!supabase.egg()) { Checking the egg… }
+            @else if (supabase.globalClicks() >= bonusGoal) { Unlocked for everyone }
+            @else { {{ bonusGoal - supabase.globalClicks() | number }} taps left to reveal the courier }
+          </div>
+          <h2 id="delivery-title">Who rang the bell?</h2>
+          @if (supabase.globalClicks() >= bonusGoal) {
+            <details>
+              <summary>Reveal the courier’s identity</summary>
+              <p><strong>Finch, the night guard at the button vault.</strong> That gold badge gives him access to the room where Benedict earned $30,000. Now Benedict knows where to look for him.</p>
+            </details>
+          } @else {
+            <p>A masked egg left $1 million at your door. Tap the egg together to identify the courier at <strong>{{ bonusGoal }} global taps</strong>.</p>
+            <p>If you reach the goal before Episode 22 is made, Benedict gets the name before he acts. Otherwise, he goes in blind.</p>
+          }
+          <div class="choice">Comment <b>DELIVER</b> or <b>POLICE</b> on Episode 21 on TikTok to decide what happens. Taps only unlock clues.</div>
+        </div>
+      </section>
       <aside class="vault" aria-label="Episode 20 bonus">
         @if (supabase.globalClicks() >= bonusGoal) {
           <details>
-            <summary>Unlocked for everyone · Watch the security footage (6s)</summary>
+            <summary>Episode 20 · Watch the security footage (6s)</summary>
             <video controls playsinline preload="none" aria-label="Split screen of the vault and home" src="/dilemma/camera20.mp4"></video>
             <p>Three knocks. Each press sends a signal home. The phone lights up before the call.</p>
           </details>
         } @else {
-          <b>Unlock the security footage</b>
-          <div>At {{ bonusGoal }} global taps, everyone sees the other camera.</div>
+          <b>Episode 20 · Security footage</b>
+          <div>The same {{ bonusGoal }} taps also unlock the second camera.</div>
           <span>Free and extra taps count equally. Taps never change the vote.</span>
         }
       </aside>

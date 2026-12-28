@@ -1,4 +1,3 @@
-import { PlayComponent } from '../play/play.component';
 import {
   Component, inject, signal, computed, effect, OnInit, OnDestroy, PLATFORM_ID,
 } from '@angular/core';
@@ -22,7 +21,7 @@ let particleId = 0;
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [PlayComponent, RouterLink, AuthModalComponent, EggComponent, DecimalPipe],
+  imports: [RouterLink, AuthModalComponent, EggComponent, DecimalPipe],
   styleUrl: './home.component.css',
   templateUrl: './home.component.html',
   host: { '[class.golden-cursor]': 'perks.hasGoldenCursor()' },
@@ -101,7 +100,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly tapLabel = computed(() => {
     if (!this.clickLimit.canClick()) return 'Daily taps used';
     if (!this.clickLimit.isUnlimited() && !this.clickLimit.remainingFree()) return 'Use 1 extra tap';
-    return this.supabase.globalClicks() < this.bonusGoal ? 'Tap to help unlock' : 'Tap the egg';
+    return this.supabase.globalClicks() < this.bonusGoal ? 'Tap for a clue' : 'Tap the egg';
   });
 
   async onEggClick(event: MouseEvent): Promise<void> {
